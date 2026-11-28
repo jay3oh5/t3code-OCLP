@@ -13,12 +13,6 @@ vi.mock("electron", () => ({
   net: { fetch: native.fetch },
   nativeImage: { createFromBuffer: native.createFromBuffer },
   clipboard: { write: native.write },
-  ClipboardItem: class {
-    readonly blobs: Record<string, Blob>;
-    constructor(blobs: Record<string, Blob>) {
-      this.blobs = blobs;
-    }
-  },
 }));
 
 const mainFrame = { isDestroyed: vi.fn(() => false) };
@@ -74,9 +68,8 @@ it.each(["https://example.com/image.png", `data:image/png;base64,${sourcePng.toS
     }
     expect(contents.copyImageAt).not.toHaveBeenCalled();
     expect(native.createFromBuffer).toHaveBeenCalledWith(sourcePng);
-    const blob = native.write.mock.calls[0]?.[0][0].blobs["image/png"] as Blob;
-    expect(blob.type).toBe("image/png");
-    expect(Buffer.from(await blob.arrayBuffer())).toEqual(Buffer.from("png"));
+    expect(native.createFromBuffer).toHaveBeenCalledWith(Buffer.from("png"));
+    expect(native.write).toHaveBeenCalledWith({ image: native.image });
   },
 );
 
@@ -87,8 +80,8 @@ it.each([["WebP", "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vz0AAA="
     native.image.isEmpty.mockReturnValue(true);
     contents.executeJavaScriptInIsolatedWorld.mockResolvedValue(Uint8Array.from(sourcePng).buffer);
     await copyImage();
-    const blob = native.write.mock.calls[0]?.[0][0].blobs["image/png"] as Blob;
-    expect(Buffer.from(await blob.arrayBuffer())).toEqual(sourcePng);
+    expect(native.createFromBuffer).toHaveBeenLastCalledWith(sourcePng);
+    expect(native.write).toHaveBeenCalledWith({ image: native.image });
     expect(native.image.toPNG).not.toHaveBeenCalled();
   },
 );

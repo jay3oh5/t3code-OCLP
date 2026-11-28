@@ -2516,6 +2516,15 @@ export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: 
 }) {
   if (input.platform !== "mac") return;
   const path = yield* Path.Path;
+  const output = path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech");
+  const prebuilt = yield* Config.String("T3CODE_DESKTOP_PREBUILT_APPLE_SPEECH").pipe(Config.option);
+  if (Option.isSome(prebuilt)) {
+    const fs = yield* FileSystem.FileSystem;
+    yield* fs.makeDirectory(path.dirname(output), { recursive: true });
+    yield* fs.copyFile(prebuilt.value, output);
+    yield* fs.chmod(output, 0o755);
+    return;
+  }
   yield* runCommand(
     ChildProcess.make(
       "node",
@@ -2524,7 +2533,7 @@ export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: 
         "--arch",
         input.arch,
         "--output",
-        path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech"),
+        output,
       ],
       { cwd: input.repoRoot },
     ),

@@ -106,7 +106,13 @@ export const make = ElectronShell.of({
     );
   }),
   copyText: Effect.fn("ElectronShell.copyText")(function (text) {
-    return Effect.promise(() => Electron.clipboard.writeText(text).catch(() => undefined));
+    return Effect.sync(() => {
+      try {
+        Electron.clipboard.writeText(text);
+      } catch {
+        // Ignore clipboard write errors to match Electron 44's swallowed rejection.
+      }
+    });
   }),
   showItemInFolder: Effect.fn("ElectronShell.showItemInFolder")(function (path) {
     return Effect.sync(() => Electron.shell.showItemInFolder(path));

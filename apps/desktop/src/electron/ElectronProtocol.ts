@@ -10,6 +10,8 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
+// @effect-diagnostics-next-line nodeBuiltinImport:off - Electron 43 ASAR stat does not honor bigint.
+import * as NodeFS from "node:fs";
 
 import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
 import { unavailableHtml } from "../window/DesktopFrontendPages.ts";
@@ -168,8 +170,10 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   const mayFallbackToIndex = path.extname(assetPath) === "" || isDocumentRequest(request);
   let filePath = assetPath;
   if (mayFallbackToIndex) {
-    const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
-    if (stat?.type !== "File") filePath = path.join(root, "index.html");
+    const isFile = yield* Effect.tryPromise(() =>
+      NodeFS.promises.stat(assetPath).then((stat) => stat.isFile()),
+    ).pipe(Effect.orElseSucceed(() => false));
+    if (!isFile) filePath = path.join(root, "index.html");
   }
   let readPath = filePath;
   if (local) {
