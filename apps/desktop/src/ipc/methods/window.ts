@@ -464,13 +464,11 @@ export const writeClipboardPng = DesktopIpc.makeIpcMethod({
   payload: Schema.Uint8Array,
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.window.writeClipboardPng")(function* (png) {
-    yield* Effect.promise(() =>
-      Electron.clipboard.write([
-        new Electron.ClipboardItem({
-          "image/png": new Blob([Uint8Array.from(png)], { type: "image/png" }),
-        }),
-      ]),
-    );
+    yield* Effect.sync(() => {
+      Electron.clipboard.write({
+        image: Electron.nativeImage.createFromBuffer(Buffer.from(png)),
+      });
+    });
   }),
 });
 
